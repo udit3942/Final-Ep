@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Panel - File Download</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-firestore-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.22.0/firebase-storage-compat.js"></script>
+    <!-- Monetag Telegram Mini Apps SDK -->
+    <script src='//libtl.com/sdk.js' data-zone='9770390' data-sdk='show_9770390'></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c 0%, #2a5298 100%);
+            color: #333;
+            min-height: 100vh;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        .user-container {
+            width: 100%;
+            max-width: 1000px;
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 15px;
+            overflow: hidden;
+            box-shadow: 0 15px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .user-header {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+            color: white;
+            padding: 20px;
+            text-align: center;
+        }
+        
+        .user-logo {
+            font-size: 28px;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .user-logo i {
+            font-size: 32px;
+        }
+        
+        .user-content {
+            padding: 25px;
+        }
+        
+        .user-title {
+            font-size: 24px;
+            margin-bottom: 20px;
+            color: #00b09b;
+            text-align: center;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #eee;
+        }
+        
+        .ads-container {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 12px;
+            text-align: center;
+            margin: 30px 0;
+            border: 2px dashed #ddd;
+        }
+        
+        .ads-title {
+            font-size: 18px;
+            margin-bottom: 15px;
+            color: #555;
+        }
+        
+        .ads-counter {
+            font-size: 16px;
+            font-weight: 600;
+            color: #00b09b;
+            margin: 10px 0;
+        }
+        
+        .btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .btn-primary {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+            color: white;
+        }
+        
+        .btn-primary:hover {
+            background: linear-gradient(to right, #009c7b, #86b92d);
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.2);
+        }
+        
+        .files-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+        
+        .file-card {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s;
+        }
+        
+        .file-card:hover {
+            transform: translateY(-5px);
+        }
+        
+        .file-image {
+            height: 180px;
+            overflow: hidden;
+        }
+        
+        .file-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+        
+        .file-content {
+            padding: 15px;
+        }
+        
+        .file-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 10px;
+            color: #333;
+        }
+        
+        .download-btn {
+            background: linear-gradient(to right, #00b09b, #96c93d);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            text-decoration: none;
+            font-weight: 600;
+            display: inline-block;
+            margin-top: 10px;
+            text-align: center;
+            width: 100%;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+        }
+        
+        .download-btn.disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px 25px;
+            border-radius: 8px;
+            color: white;
+            font-weight: 500;
+            z-index: 1000;
+            opacity: 0;
+            transform: translateY(-20px);
+            transition: all 0.3s;
+        }
+        
+        .notification.success {
+            background: #2ed573;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        .notification.error {
+            background: #ff4757;
+            opacity: 1;
+            transform: translateY(0);
+        }
+        
+        #monetag-ads-sdk {
+            min-height: 250px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #f1f1f1;
+            border-radius: 8px;
+            margin: 15px 0;
+        }
+        
+        .ad-placeholder {
+            text-align: center;
+            color: #666;
+        }
+        
+        .ad-placeholder i {
+            font-size: 40px;
+            margin-bottom: 10px;
+            color: #00b09b;
+        }
+        
+        @media (max-width: 768px) {
+            .files-list {
+                grid-template-columns: 1fr;
+            }
+            
+            .user-content {
+                padding: 15px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="user-container">
+        <div class="user-header">
+            <div class="user-logo">
+                <i class="fas fa-download"></i>
+                <span>User Panel</span>
+            </div>
+        </div>
+        
+        <div class="user-content">
+            <h2 class="user-title">Available Files</h2>
+            
+            <div class="ads-container">
+                <div class="ads-title">Watch ads to enable download</div>
+                <div id="monetag-ads-sdk">
+                    <div class="ad-placeholder">
+                        <i class="fas fa-ad"></i>
+                        <p>Monetag Ads Loading...</p>
+                    </div>
+                </div>
+                <div class="ads-counter" id="ads-watch-counter">Ads watched: 0/2</div>
+                <button id="watch-ad-btn" class="btn btn-primary">Watch Ad</button>
+            </div>
+            
+            <div id="user-files-list" class="files-list">
+                <!-- Files will be displayed here -->
+                <div class="file-card">
+                    <div class="file-image">
+                        <img src="https://via.placeholder.com/300x180?text=Loading..." alt="File Image">
+                    </div>
+                    <div class="file-content">
+                        <div class="file-title">Sample File</div>
+                        <button class="download-btn disabled">Download</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div id="notification" class="notification"></div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyC9-1AoQoB3h0JWMMywad5XV9TNUGKVoh8",
+            authDomain: "ai-apps-135ee.firebaseapp.com",
+            projectId: "ai-apps-135ee",
+            storageBucket: "ai-apps-135ee.firebasestorage.app",
+            messagingSenderId: "1087340519461",
+            appId: "1:1087340519461:web:5ba31382a8153e88a15fcc",
+            measurementId: "G-05PYTLB1RX"
+        };
+        
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+        
+        // DOM elements
+        const userFilesList = document.getElementById('user-files-list');
+        const notification = document.getElementById('notification');
+        const watchAdBtn = document.getElementById('watch-ad-btn');
+        const adsCounter = document.getElementById('ads-watch-counter');
+        
+        // Ads watched counter
+        let adsWatched = 0;
+        
+        // Show notification
+        function showNotification(message, type) {
+            notification.textContent = message;
+            notification.className = 'notification ' + type;
+            
+            setTimeout(() => {
+                notification.className = 'notification';
+            }, 3000);
+        }
+        
+        // Load files from Firestore
+        function loadFiles() {
+            // Clear current list
+            userFilesList.innerHTML = '';
+            
+            db.collection('files').orderBy('createdAt', 'desc').get()
+            .then(snapshot => {
+                if (snapshot.empty) {
+                    userFilesList.innerHTML = '<p>No files available.</p>';
+                    return;
+                }
+                
+                snapshot.forEach(doc => {
+                    const file = doc.data();
+                    const fileId = doc.id;
+                    
+                    // Create user file card
+                    const userCard = document.createElement('div');
+                    userCard.className = 'file-card';
+                    userCard.innerHTML = `
+                        <div class="file-image">
+                            <img src="${file.imageUrl}" alt="${file.title}" onerror="this.src='https://via.placeholder.com/300x180?text=Image+Error'">
+                        </div>
+                        <div class="file-content">
+                            <div class="file-title">${file.title}</div>
+                            <button class="download-btn disabled" data-url="${file.fileUrl}">Download</button>
+                        </div>
+                    `;
+                    userFilesList.appendChild(userCard);
+                });
+                
+                // Update download buttons based on ads watched
+                updateDownloadButtons();
+            })
+            .catch(error => {
+                showNotification('Error loading files: ' + error.message, 'error');
+            });
+        }
+        
+        // Watch ad button handler
+        watchAdBtn.addEventListener('click', () => {
+            // In a real implementation, this would be handled by the Monetag SDK
+            // For demonstration, we're simulating the ad watching process
+            
+            // Show ad (simulated)
+            showNotification('Ad is now playing...', 'success');
+            
+            // Simulate ad completion after 5 seconds
+            setTimeout(() => {
+                adsWatched++;
+                adsCounter.textContent = `Ads watched: ${adsWatched}/2`;
+                
+                if (adsWatched >= 2) {
+                    showNotification('Ads completed! Download enabled.', 'success');
+                    updateDownloadButtons();
+                    
+                    // Disable the watch ad button after completing
+                    watchAdBtn.disabled = true;
+                    watchAdBtn.textContent = 'Ads Completed';
+                } else {
+                    showNotification(`Ad ${adsWatched} watched. Watch one more to enable download.`, 'success');
+                }
+            }, 5000);
+        });
+        
+        // Update download buttons based on ads watched
+        function updateDownloadButtons() {
+            const downloadButtons = document.querySelectorAll('.download-btn');
+            
+            downloadButtons.forEach(btn => {
+                if (adsWatched >= 2) {
+                    btn.classList.remove('disabled');
+                    btn.addEventListener('click', function() {
+                        const fileUrl = this.getAttribute('data-url');
+                        window.open(fileUrl, '_blank');
+                    });
+                } else {
+                    btn.classList.add('disabled');
+                    btn.addEventListener('click', function() {
+                        showNotification('Please watch 2 ads to enable download', 'error');
+                    });
+                }
+            });
+        }
+        
+        // Initial load
+        window.addEventListener('DOMContentLoaded', () => {
+            loadFiles();
+            
+            // Initialize Monetag ads
+            initMonetagAds();
+        });
+        
+        // Initialize Monetag Ads
+        function initMonetagAds() {
+            // Check if Monetag SDK is loaded
+            if (typeof show_9770390 !== 'undefined') {
+                // SDK is loaded, initialize ads
+                try {
+                    show_9770390();
+                    document.querySelector('.ad-placeholder').innerHTML = '<p>Monetag Ad is loading...</p>';
+                } catch (error) {
+                    console.error('Error initializing Monetag ads:', error);
+                    document.querySelector('.ad-placeholder').innerHTML = `
+                        <div>
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <p>Ad failed to load. Using simulated ads.</p>
+                        </div>
+                    `;
+                }
+            } else {
+                // SDK not loaded, show message
+                document.querySelector('.ad-placeholder').innerHTML = `
+                    <div>
+                        <i class="fas fa-exclamation-triangle"></i>
+                        <p>Monetag SDK not loaded. Using simulated ads.</p>
+                    </div>
+                `;
+            }
+        }
+    </script>
+</body>
+  </html>
